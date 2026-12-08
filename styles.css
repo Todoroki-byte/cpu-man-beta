@@ -1,0 +1,737 @@
+/* CPU-MAN — themed after thelanout.net (dark terminal theme) */
+:root {
+  color-scheme: dark;
+  --ink: #e4eee9;
+  --muted: #a8bbb2;
+  --paper: #182622;
+  --surface: #22342e;
+  --field: #101b17;
+  --line: #3b5148;
+  --line-hi: #648477;
+  --green: #61b79b;
+  --green-dark: #a5dfc8;
+  --green-wash: #29483c;
+  --coral: #ff9c83;
+  --lime: #c8ee82;
+  /* the rig: one hue per part */
+  --gpu: #ff9c83;
+  --ram: #f4a3c6;
+  --ssd: #74d6e6;
+  --hdd: #f2b45a;
+  --header: rgba(24, 38, 34, 0.94);
+  --grid: rgba(164, 210, 188, 0.035);
+  --font-terminal: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { min-height: 100%; }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 30px 28px 76px;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  font: 16px/1.6 var(--font-terminal);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+a { color: var(--green-dark); }
+
+/* ------------------------------------------------------------------ *
+ * Site topbar
+ * ------------------------------------------------------------------ */
+.topbar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  min-height: 70px;
+  margin: -30px -28px 26px;
+  padding: 12px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: var(--header);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+}
+
+.brand-mark svg { width: 20px; height: 20px; display: block; }
+
+.brand-slash { color: var(--muted); font-weight: 400; }
+
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+.nav-link {
+  min-height: 38px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.76rem;
+  text-decoration: none;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.nav-link:hover { border-color: var(--line-hi); }
+
+.nav-link.current {
+  background: var(--green-wash);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+/* ------------------------------------------------------------------ *
+ * Layout
+ * ------------------------------------------------------------------ */
+.shell {
+  /* --board-w is measured from the space the page chrome actually leaves,
+     so the board never pushes the page past the viewport. */
+  width: min(100%, var(--board-w, 580px));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The editor toolbar needs room to stay short; the board keeps its own size. */
+body.editing .shell {
+  width: min(100%, max(360px, var(--board-w, 580px)));
+}
+
+body.editing canvas { cursor: crosshair; }
+
+/* ------------------------------------------------------------------ *
+ * Scoreboard
+ * ------------------------------------------------------------------ */
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.stat-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stat-value {
+  font-size: 1.05rem;
+  line-height: 1.2;
+  color: var(--green-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ *
+ * Board
+ * ------------------------------------------------------------------ */
+.stage {
+  position: relative;
+  width: min(100%, var(--board-w, 580px));
+  margin-inline: auto;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 28 / 31;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+  touch-action: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * Menus
+ * ------------------------------------------------------------------ */
+.menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px;
+  border-radius: 8px;
+  background: rgba(16, 27, 23, 0.92);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  text-align: center;
+  justify-content: center; /* fallback when safe alignment is unsupported */
+  justify-content: safe center; /* keep overflowing controls reachable */
+  overflow-y: auto;
+}
+
+/* The panel itself takes focus when it opens so Tab starts inside it. */
+.menu:focus { outline: none; }
+
+.menu-eyebrow {
+  margin: 0;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--coral);
+}
+
+.menu-title {
+  margin: 0 0 6px;
+  font-size: 1.45rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+  text-shadow: 0 0 22px rgba(97, 183, 155, 0.35);
+}
+
+.menu-title.danger {
+  color: var(--coral);
+  text-shadow: 0 0 22px rgba(255, 156, 131, 0.35);
+}
+
+.menu-score {
+  margin: 0 0 8px;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.menu-score span { color: var(--ink); font-size: 1rem; }
+
+.menu-hint {
+  margin: 8px 0 0;
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Game-speed slider in the pause menu */
+.speed {
+  width: 100%;
+  max-width: 230px;
+  margin: 2px 0;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.speed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.speed-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.speed-value {
+  font-size: 0.72rem;
+  color: var(--green-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.speed-end {
+  flex: 0 0 auto;
+  font-size: 0.5rem;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.speed input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--green);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.speed input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--green) var(--fill, 33.33%), var(--line) var(--fill, 33.33%));
+}
+
+.speed input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--green-dark);
+  box-shadow: 0 0 8px rgba(97, 183, 155, 0.45);
+}
+
+.speed input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.speed input::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--green);
+}
+
+.speed input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--green-dark);
+  box-shadow: 0 0 8px rgba(97, 183, 155, 0.45);
+}
+
+.speed input:focus-visible {
+  outline: 1px solid var(--line-hi);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Buttons
+ * ------------------------------------------------------------------ */
+.btn {
+  font: inherit;
+  width: 100%;
+  max-width: 230px;
+  padding: 9px 12px;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.btn:hover { border-color: var(--line-hi); }
+
+.btn.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #10231d;
+  font-weight: 700;
+}
+
+.btn.primary:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.btn.small {
+  width: auto;
+  max-width: none;
+  padding: 4px 9px;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+}
+
+/* ------------------------------------------------------------------ *
+ * Level editor
+ * ------------------------------------------------------------------ */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.editor-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.editor-label {
+  margin-right: 4px;
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.editor-counters {
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 7px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.counter-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.counter-value {
+  font-size: 0.66rem;
+  line-height: 1.2;
+  color: var(--green-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-status {
+  /* its own line, two lines tall even when the message is short, so painting
+     never resizes the toolbar and shifts the board under the pointer */
+  flex: 1 0 100%;
+  min-height: 2.8em;
+  font-size: 0.62rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: right;
+}
+
+.editor-status.ok { color: var(--lime); }
+.editor-status.error { color: var(--coral); }
+
+.tool {
+  font: inherit;
+  padding: 4px 8px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.tool:hover { color: var(--ink); border-color: var(--line-hi); }
+
+.tool.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #10231d;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ *
+ * Board footer
+ * ------------------------------------------------------------------ */
+.board-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lives-wrap { display: flex; align-items: center; gap: 8px; }
+
+.lives { display: flex; gap: 6px; min-height: 16px; }
+
+.life {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--green-dark);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: 0 0 8px rgba(97, 183, 155, 0.22);
+}
+
+.life::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: var(--green);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* Touch viewports have no P key: give them a visible way into the pause menu. */
+.pause-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+}
+/* While painting, the board and the toolbar are all that matter. */
+body.editing .board-footer { display: none; }
+
+/* keycaps: make the pause keys read as keys, not prose */
+.hint kbd,
+.menu-hint kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 3px 1px;
+  border: 1px solid var(--line-hi);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--green-dark);
+  font: inherit;
+  font-size: 0.95em;
+  line-height: 1.35;
+  text-align: center;
+  vertical-align: baseline;
+}
+
+/* ------------------------------------------------------------------ *
+ * Site footer
+ * ------------------------------------------------------------------ */
+#site-footer {
+  position: fixed;
+  z-index: 10;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 12px 18px;
+  color: #e8f2ed;
+  background: #173c35;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+#site-footer a {
+  color: var(--lime);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#site-footer a:hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ *
+ * Hardware roster
+ * ------------------------------------------------------------------ */
+.roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.part { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+.part b {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.part-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--part);
+  box-shadow: 0 0 6px var(--part);
+}
+
+.part.gpu { --part: var(--gpu); }
+.part.ram { --part: var(--ram); }
+.part.ssd { --part: var(--ssd); }
+.part.hdd { --part: var(--hdd); }
+
+/* ------------------------------------------------------------------ *
+ * Small screens
+ * ------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 14px 18px;
+  }
+
+  .topbar {
+    margin: -14px -14px 16px;
+    padding: 10px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .nav { width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .nav-link { flex: 0 0 auto; min-height: 34px; padding: 5px 9px; }
+
+  /* painting needs the whole maze on screen more than it needs the scoreboard */
+  body.editing .hud { display: none; }
+
+  .roster { gap: 3px 9px; margin-top: 8px; padding: 6px 8px; font-size: 0.56rem; }
+
+  /* one tool row so the whole maze stays on screen while editing */
+  .editor { padding: 8px; }
+  .editor-label { display: none; }
+  .tool { padding: 4px 7px; font-size: 0.6rem; }
+
+  .menu-title { font-size: 1.2rem; }
+  .menu { padding: 16px; gap: 6px; }
+  .menu-eyebrow { font-size: 0.52rem; }
+
+  .pause-btn { display: inline-flex; }
+
+  #site-footer {
+    position: static;
+    margin-top: auto;
+    padding: 8px 12px;
+    font-size: 0.7rem;
+  }
+  .hint { display: none; }
+}
+
+@media (max-width: 400px) {
+  .stat { padding: 6px 8px; }
+  .stat-value { font-size: 0.95rem; }
+  .stat-label { font-size: 0.52rem; }
+  .nav-link { padding: 6px 9px; font-size: 0.7rem; }
+}
+
+/* Tablets and touch laptops have no P key either. */
+@media (hover: none), (pointer: coarse) {
+  .pause-btn { display: inline-flex; }
+  .hint { display: none; }
+}
+
+/* A touchscreen hybrid keeps the P hint and also gets the button. */
+@media (any-pointer: coarse) {
+  .pause-btn { display: inline-flex; }
+}
+
+/* Short window: the board is narrow, so keep the pause card inside it. */
+@media (max-height: 720px) {
+  .menu { padding: 8px; gap: 2px; }
+  .menu-title { font-size: 1.05rem; margin-bottom: 0; }
+  .menu-eyebrow { font-size: 0.5rem; }
+  .menu-hint { margin-top: 0; font-size: 0.52rem; }
+  .speed { padding: 4px 9px; margin: 0; }
+  .menu .btn { padding: 6px 10px; }
+  .hint { font-size: 0.56rem; letter-spacing: 0; }
+}
+
+/* JS adds .compact when the normal chrome cannot hold the board. A fixed bar
+   would sit on top of the maze, so the site footer flows instead. */
+body.compact .shell { gap: 10px; }
+body.compact .roster { display: none; }
+body.compact .stat { padding: 6px 8px; }
+body.compact .stat-value { font-size: 0.95rem; }
+body.compact .stat-label { font-size: 0.52rem; }
+body.compact #site-footer {
+  position: static;
+  margin-top: 0;
+  padding: 6px 12px;
+  font-size: 0.68rem;
+}
+body.compact.editing .hud { display: none; }
+body.compact .menu { padding: 8px; gap: 3px; }
+body.compact .menu-eyebrow { display: none; }
+
+@media (min-width: 641px) {
+  body.compact { padding: 12px 28px 14px; }
+  body.compact .topbar { margin: -12px -28px 12px; padding: 8px 28px; min-height: 54px; }
+  body.compact .editor { padding: 6px 8px; gap: 4px; }
+  /* a wide, short toolbar leaves the maze visible on a landscape screen */
+  body.compact.editing .shell { width: min(100%, max(560px, var(--board-w, 580px))); }
+}
+
+@media (max-width: 640px) {
+  body.compact { padding: 10px 14px 4px; }
+  body.compact .topbar { margin: -10px -14px 12px; padding: 8px 14px; }
+}

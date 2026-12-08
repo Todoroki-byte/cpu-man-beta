@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#182622" />
+<title>CPU-MAN | TheLanout Arcade</title>
+<meta name="description" content="CPU-MAN — a terminal-green maze game from TheLanout. You are the CPU: eat the data, overclock to throttle the GPU, RAM, SSD and HDD that hunt you." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='4' width='16' height='16' rx='2' fill='%23182622' stroke='%23a5dfc8' stroke-width='1.5'/%3E%3Crect x='9' y='9' width='6' height='6' fill='%2361b79b'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="https://www.thelanout.net/" target="_blank" rel="noopener noreferrer">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" style="fill: var(--surface); stroke: var(--green-dark)" stroke-width="1.4" />
+          <rect x="10" y="10" width="4" height="4" style="fill: var(--green)" />
+          <path d="M9 6.5V4M12 6.5V4M15 6.5V4M9 17.5V20M12 17.5V20M15 17.5V20M6.5 9H4M6.5 12H4M6.5 15H4M17.5 9H20M17.5 12H20M17.5 15H20" style="stroke: var(--green)" stroke-width="1.2" />
+        </svg>
+      </span>
+      <span class="brand-name">TheLanout <span class="brand-slash">/ arcade</span></span>
+    </a>
+    <nav class="nav" aria-label="Site">
+      <span class="nav-link current" aria-current="page">CPU-MAN</span>
+      <a class="nav-link" href="https://www.thelanout.net/tools/cpu-checker/" target="_blank" rel="noopener noreferrer">CPU Checker</a>
+      <a class="nav-link" href="https://www.thelanout.net/" target="_blank" rel="noopener noreferrer">thelanout.net</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="hud" aria-label="Scoreboard">
+      <div class="stat">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="score">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="high">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Sector</span>
+        <span class="stat-value" id="level">1</span>
+      </div>
+    </section>
+
+    <div class="editor" id="editor-ui" hidden>
+      <div class="editor-row">
+        <span class="editor-label">Editor</span>
+        <button class="tool active" data-brush="wall">Trace</button>
+        <button class="tool" data-brush="pellet">Data</button>
+        <button class="tool" data-brush="power">Overclock</button>
+        <button class="tool" data-brush="ghost">Part</button>
+        <button class="tool" data-brush="cpu" title="Place, move or remove CPU-MAN's start tile" aria-label="Place or move CPU-MAN">CPU</button>
+        <button class="tool" data-brush="empty">Erase</button>
+      </div>
+      <div class="editor-row editor-counters">
+        <span class="counter"><span class="counter-label">Daemons</span><span class="counter-value" id="count-daemons">0</span></span>
+        <span class="counter"><span class="counter-label">Data</span><span class="counter-value" id="count-data">0</span></span>
+        <span class="counter"><span class="counter-label">Overclock</span><span class="counter-value" id="count-overclock">0</span></span>
+        <span class="counter"><span class="counter-label">CPU</span><span class="counter-value" id="count-cpu">Stock</span></span>
+      </div>
+      <div class="editor-row">
+        <button class="btn small" data-action="clear">New</button>
+        <button class="btn small" data-action="classic">Stock</button>
+        <button class="btn small" data-action="save">Save</button>
+        <button class="btn small primary" data-action="play">Play</button>
+        <button class="btn small" data-action="back">Back</button>
+        <span class="editor-status" id="editor-status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="game" width="672" height="744" aria-label="CPU-MAN circuit board"></canvas>
+
+      <div class="menu" id="menu-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" aria-describedby="pause-hint" tabindex="-1" hidden>
+        <p class="menu-eyebrow">process halted</p>
+        <h2 class="menu-title" id="pause-title">Paused</h2>
+        <div class="speed">
+          <div class="speed-head">
+            <label class="speed-label" for="speed">Game speed</label>
+            <output class="speed-value" id="speed-value" for="speed"></output>
+          </div>
+          <div class="speed-row">
+            <span class="speed-end" id="speed-min" aria-hidden="true"></span>
+            <input id="speed" type="range" />
+            <span class="speed-end" id="speed-max" aria-hidden="true"></span>
+          </div>
+        </div>
+        <button class="btn primary" data-action="resume">Resume</button>
+        <button class="btn" data-action="restart">Restart</button>
+        <button class="btn" data-action="editor">Level Editor</button>
+        <p class="menu-hint" id="pause-hint"><kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
+      </div>
+
+      <div class="menu" id="menu-over" role="dialog" aria-modal="true" aria-labelledby="over-title" tabindex="-1" hidden>
+        <p class="menu-eyebrow">fatal exception</p>
+        <h2 class="menu-title danger" id="over-title">Kernel Panic</h2>
+        <p class="menu-score">Score <span id="final-score">0</span></p>
+        <button class="btn primary" data-action="restart">Reboot</button>
+        <button class="btn" data-action="editor">Level Editor</button>
+      </div>
+    </div>
+
+    <footer class="board-footer">
+      <div class="lives-wrap">
+        <span class="stat-label">CPU cores</span>
+        <div class="lives" id="lives" aria-label="CPU cores remaining"></div>
+      </div>
+      <p class="hint"><kbd>P</kbd>/<kbd>Esc</kbd> pause &middot; WASD/arrows</p>
+      <button class="btn small pause-btn" data-action="pause">Pause</button>
+    </footer>
+
+    <section class="roster" aria-label="Hardware on the board">
+      <span class="part gpu" title="Relentless direct chase; Cruise Elroy is its boost clock"><i class="part-dot" aria-hidden="true"></i><b>GPU</b> chases</span>
+      <span class="part ram" title="Targets four tiles ahead: prefetching where you are going"><i class="part-dot" aria-hidden="true"></i><b>RAM</b> prefetch +4</span>
+      <span class="part ssd" title="Erratic: its target is derived from the GPU, so it swings around"><i class="part-dot" aria-hidden="true"></i><b>SSD</b> erratic</span>
+      <span class="part hdd" title="Chases until eight tiles away, then retreats to its corner"><i class="part-dot" aria-hidden="true"></i><b>HDD</b> shy at 8</span>
+    </section>
+  </main>
+
+  <footer id="site-footer">
+    CPU-MAN &mdash; a themed arcade build for
+    <a href="https://www.thelanout.net/" target="_blank" rel="noopener noreferrer">thelanout.net</a>
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
