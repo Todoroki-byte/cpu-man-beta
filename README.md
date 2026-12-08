@@ -1,5 +1,5 @@
 how to run the game? 
-first download all files in the repo
-then put them in a nice little folder call it CPU-MAN
+first download the zip file
+rename the folder to CPU-MAN
 run the HTML file 
 done!
